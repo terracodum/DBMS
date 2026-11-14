@@ -31,90 +31,11 @@ BEGIN
 END;
 $$;
 
--- Подготовка схем
--- Учебные примеры отделены от трёх процедур и двух функций индивидуального задания.
-
+-- Подготовка схемы индивидуального задания
 CREATE SCHEMA IF NOT EXISTS lab7;
-CREATE SCHEMA IF NOT EXISTS lab7_demo;
-
--- Учебные примеры со скалярным результатом
--- Адаптация стр. 124–125: присваивание результата SELECT через INTO и компактный RETURN. На
--- стр. 127 приведена функция SQL со скалярным результатом.
-
-CREATE OR REPLACE FUNCTION lab7_demo.client_phone_into(p_client_id integer)
-RETURNS text LANGUAGE plpgsql STABLE AS $$
-DECLARE result text;
-BEGIN
-    SELECT cl_phone INTO result
-    FROM public.clients WHERE cl_id = p_client_id;
-    RETURN result;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION lab7_demo.client_phone_direct(p_client_id integer)
-RETURNS text LANGUAGE plpgsql STABLE AS $$
-BEGIN
-    RETURN (SELECT cl_phone FROM public.clients WHERE cl_id = p_client_id);
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION lab7_demo.hello(p text)
-RETURNS text LANGUAGE sql IMMUTABLE AS $$
-    SELECT 'Hello, ' || p || '!';
-$$;
-
-SELECT lab7_demo.client_phone_into(1) AS with_into,
-       lab7_demo.client_phone_direct(1) AS direct_return,
-       lab7_demo.hello('parking') AS greeting;
-
--- Учебные примеры с составным результатом
--- Адаптация стр. 125–128: составной тип, FOR с RETURN NEXT, SQL-функция с SETOF и SQL-функция
--- без SETOF. Автомобили заменяют товары пособия. Без SETOF возвращается только первая строка;
--- для прикладной выборки следует явно задавать требуемую кардинальность.
-
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_type t JOIN pg_namespace s ON s.oid = t.typnamespace
-        WHERE s.nspname = 'lab7_demo' AND t.typname = 'vehicle_info'
-    ) THEN
-        CREATE TYPE lab7_demo.vehicle_info AS (code integer, plate text);
-    END IF;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION lab7_demo.vehicle_loop()
-RETURNS SETOF lab7_demo.vehicle_info LANGUAGE plpgsql STABLE AS $$
-DECLARE v record;
-BEGIN
-    FOR v IN SELECT veh_id, veh_plate FROM public.vehicles ORDER BY veh_id
-    LOOP
-        RETURN NEXT ROW(v.veh_id, v.veh_plate)::lab7_demo.vehicle_info;
-    END LOOP;
-    RETURN;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION lab7_demo.vehicle_sql()
-RETURNS SETOF lab7_demo.vehicle_info LANGUAGE sql STABLE AS $$
-    SELECT ROW(veh_id, veh_plate)::lab7_demo.vehicle_info
-    FROM public.vehicles ORDER BY veh_id;
-$$;
-
-CREATE OR REPLACE FUNCTION lab7_demo.vehicle_first()
-RETURNS lab7_demo.vehicle_info LANGUAGE sql STABLE AS $$
-    SELECT ROW(veh_id, veh_plate)::lab7_demo.vehicle_info
-    FROM public.vehicles ORDER BY veh_id;
-$$;
-
-SELECT * FROM lab7_demo.vehicle_loop() ORDER BY code LIMIT 5;
-
-SELECT * FROM lab7_demo.vehicle_sql() ORDER BY code LIMIT 4;
-
-SELECT * FROM lab7_demo.vehicle_first();
 
 -- Процедура добавления клиента
--- Адаптация процедуры вставки на стр. 129. Добавляется физическое лицо с нулевой скидкой. Ключ
+-- Добавляется физическое лицо с нулевой скидкой. Ключ
 -- передаётся явно, как в исходной схеме. Ограничения таблицы проверяют уникальность документа
 -- и допустимость полей. Процедуры вызываются через CALL и не выполняют собственный COMMIT.
 
@@ -134,7 +55,7 @@ END;
 $$;
 
 -- Процедура изменения контактов и скидки
--- Адаптация процедуры обновления на стр. 129. При отсутствии клиента возбуждается P0002.
+-- При отсутствии клиента возбуждается P0002.
 -- Диапазон скидки 0–30 проверяет существующее ограничение таблицы; неверное значение вызывает
 -- 23514.
 
@@ -153,7 +74,7 @@ END;
 $$;
 
 -- Процедура удаления клиента без связанных данных
--- Адаптация процедуры удаления на стр. 130. Удаление допускается для клиента без автомобилей и
+-- Удаление допускается для клиента без автомобилей и
 -- договоров. Для связанных клиентов процедура выдаёт 23503, чтобы не запускать каскадное
 -- удаление финансовой истории. FOR UPDATE блокирует выбранного клиента до конца транзакции.
 -- Правила внешних ключей исходной схемы не изменяются.
@@ -361,8 +282,7 @@ END;
 $$;
 
 -- Состав сохранённых подпрограмм
--- В индивидуальной схеме lab7 должны находиться ровно три процедуры и две функции. Шесть
--- учебных функций и составной тип находятся отдельно в lab7_demo.
+-- В схеме lab7 должны находиться ровно три процедуры и две функции индивидуального задания.
 
 SELECT p.proname AS routine_name,
        CASE p.prokind WHEN 'p' THEN 'PROCEDURE' ELSE 'FUNCTION' END AS kind,

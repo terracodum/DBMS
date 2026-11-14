@@ -14,4 +14,10 @@ desktop.ini
 # Локальные иллюстрации лабораторных и извлечённые изображения PDF
 /labs/lab06/images/
 /labs/lab07/images/
+/labs/lab08/images/
+/labs/lab09/images/
+/labs/lab10/images/
 /tasks/images/
+
+# Кэш Python при импорте вспомогательных скриптов
+__pycache__/
