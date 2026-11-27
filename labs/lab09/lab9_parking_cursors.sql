@@ -4,7 +4,7 @@
 -- два платежа в public внутри SAVEPOINT и обязательно откатывает их.
 
 -- %% Задача 1 Выборка договоров через возвращаемый курсор
--- Адаптация order_select из пособия: фильтры по договору, клиенту, сотруднику.
+-- Фильтры договоров по идентификатору договора, клиенту и сотруднику.
 BEGIN;
 CREATE SCHEMA IF NOT EXISTS lab9;
 CREATE OR REPLACE FUNCTION lab9.contract_cursor(
@@ -26,26 +26,6 @@ BEGIN
     RETURN p_portal;
 END;
 $$;
-COMMIT;
-
--- %% Учебные операции FETCH MOVE CLOSE
--- Курсор живёт до COMMIT, поэтому SELECT функции и FETCH — в одном BEGIN.
-BEGIN;
-SELECT lab9.contract_cursor();
-FETCH FORWARD 3 FROM contracts_cursor;
-MOVE ABSOLUTE 0 IN contracts_cursor;
-FETCH NEXT FROM contracts_cursor;
-FETCH LAST FROM contracts_cursor;
-CLOSE contracts_cursor;
-SELECT lab9.contract_cursor(NULL, 1, NULL, 'client_cursor');
-FETCH ALL FROM client_cursor;
-CLOSE client_cursor;
-SELECT lab9.contract_cursor(1, NULL, NULL, 'one_cursor');
-FETCH ALL FROM one_cursor;
-CLOSE one_cursor;
-SELECT lab9.contract_cursor(NULL, NULL, 1, 'employee_cursor');
-FETCH ALL FROM employee_cursor;
-CLOSE employee_cursor;
 COMMIT;
 
 -- %% Задача 2 Расчёт задолженности клиентов явным курсором
@@ -90,7 +70,7 @@ SELECT * FROM lab9.client_debts();
 SELECT * FROM lab9.client_debts(20000);
 
 -- %% Задача 3 Выгрузка платежей за месяц связанным курсором
--- Адаптация ord_febr: месяц параметризован; повторный вызов обновляет срез.
+-- Месяц передаётся параметром; повторный вызов обновляет срез платежей.
 BEGIN;
 CREATE TABLE IF NOT EXISTS lab9.monthly_payments (
     pay_id integer PRIMARY KEY, report_month date NOT NULL,
